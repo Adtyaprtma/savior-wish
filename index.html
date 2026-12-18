@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<title>Savior Wish</title>
+	<link rel="icon" type="image/png" href="favicon.png" />
+	<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+	<div id="app">
+		<header id="topbar">
+			<div class="brand" id="btn-menu-home">
+				<img src="savior.png" alt="Savior Wish" onerror="this.style.display='none'" />
+				<span data-i18n="title">Savior Wish</span>
+			</div>
+			<nav class="topnav">
+				<button class="btn-primary btn-sm" data-open="setup" data-i18n="setupBtn">Atur Item & Pity</button>
+				<button class="btn-ghost" data-open="inventory" data-i18n="inventory">Inventaris</button>
+				<button class="btn-ghost" data-open="history" data-i18n="history">Riwayat</button>
+				<button class="btn-ghost" data-open="settings" data-i18n="settings">Pengaturan</button>
+			</nav>
+		</header>
+
+		<nav id="banner-tabs" class="hidden"></nav>
+
+		<main id="stage">
+			<div id="banner-view"></div>
+		</main>
+
+		<footer id="footer">
+			<div class="foot-left" id="foot-info"></div>
+			<div class="foot-mid" id="foot-actions"></div>
+			<div class="foot-right" id="foot-wish"></div>
+		</footer>
+	</div>
+
+	<!-- Layer hasil wish -->
+	<div id="wish-layer" class="hidden">
+		<video id="wish-video" playsinline></video>
+		<div id="wish-reveal" class="hidden"></div>
+		<div id="wish-list" class="hidden"></div>
+		<button id="wish-skip" class="btn-skip hidden"></button>
+	</div>
+
+	<!-- Modal generik -->
+	<div id="modal-root" class="hidden">
+		<div class="modal">
+			<div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" class="x" aria-label="Tutup">✕</button></div>
+			<div class="modal-body" id="modal-body"></div>
+		</div>
+	</div>
+
+	<div id="toasts"></div>
+
+	<script src="js/data/data.js"></script>
+	<script src="js/core.js"></script>
+	<script src="js/i18n.js"></script>
+	<script src="js/ui.js"></script>
+</body>
+</html>
