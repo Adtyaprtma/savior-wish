@@ -11,11 +11,11 @@
 	const DEFAULT_CUSTOM_ITEMS = {
 		'oishi-red-pack': { name: 'oishi-red-pack', type: 'character', rarity: 5, vision: 'pyro' },
 		'marshmallow': { name: 'marshmallow', type: 'character', rarity: 4, vision: 'anemo' },
-		'sticker-1': { name: 'sticker-1', type: 'character', rarity: 4, vision: 'electro' },
-		'sticker-2': { name: 'sticker-2', type: 'character', rarity: 4, vision: 'hydro' },
-		'mie-gelas-baso-sapi': { name: 'mie-gelas-baso-sapi', type: 'character', rarity: 3, vision: 'geo' },
-		'mie-gelas-soto-ayam': { name: 'mie-gelas-soto-ayam', type: 'character', rarity: 3, vision: 'anemo' },
-		'mie-gelas-kari-ayam': { name: 'mie-gelas-kari-ayam', type: 'character', rarity: 3, vision: 'pyro' }
+		'sticker-1': { name: 'sticker-1', type: 'character', rarity: 3, vision: 'electro' },
+		'sticker-2': { name: 'sticker-2', type: 'character', rarity: 3, vision: 'hydro' },
+		'mie-gelas-baso-sapi': { name: 'mie-gelas-baso-sapi', type: 'character', rarity: 4, vision: 'geo' },
+		'mie-gelas-soto-ayam': { name: 'mie-gelas-soto-ayam', type: 'character', rarity: 4, vision: 'anemo' },
+		'mie-gelas-kari-ayam': { name: 'mie-gelas-kari-ayam', type: 'character', rarity: 4, vision: 'pyro' }
 	};
 	const DEFAULT_CUSTOM_NAMES = {
 		'oishi-red-pack': 'Oishi Red Pack',
@@ -36,8 +36,8 @@
 		'mie-gelas-kari-ayam': 'assets/images/mie-gelas-kari-ayam.png'
 	};
 	const DEFAULT_STAR5 = ['oishi-red-pack'];
-	const DEFAULT_STAR4 = ['marshmallow', 'sticker-1', 'sticker-2'];
-	const DEFAULT_STAR3 = ['mie-gelas-baso-sapi', 'mie-gelas-soto-ayam', 'mie-gelas-kari-ayam'];
+	const DEFAULT_STAR4 = ['marshmallow', 'mie-gelas-baso-sapi', 'mie-gelas-soto-ayam', 'mie-gelas-kari-ayam'];
+	const DEFAULT_STAR3 = ['sticker-1', 'sticker-2'];
 
 	/* ---------------- Storage ---------------- */
 	const defaultState = () => ({
@@ -70,6 +70,7 @@
 			initialized: false,
 			snackSeeded: true,
 			stickerSeeded: true,
+			swapSeeded: true,
 			useCustomPool: true,
 			alwaysFeatured5: true,
 			alwaysFeatured4: true,
@@ -100,21 +101,15 @@
 				state.balance = balance;
 				state.config = config;
 				state.custom = custom;
-				if (!saved.custom || !saved.custom.snackSeeded) {
+				if (!saved.custom || !saved.custom.snackSeeded || !saved.custom.swapSeeded) {
 					state.custom.star5 = DEFAULT_STAR5.slice();
 					state.custom.star4 = DEFAULT_STAR4.slice();
 					state.custom.star3 = DEFAULT_STAR3.slice();
 					state.custom.snackSeeded = true;
 					state.custom.stickerSeeded = true;
-				} else if (!saved.custom.stickerSeeded) {
-					const s4 = Array.isArray(state.custom.star4) ? state.custom.star4 : [];
-					for (const slug of ['sticker-1', 'sticker-2']) {
-						if (!s4.includes(slug)) s4.push(slug);
-					}
-					state.custom.star4 = s4;
-					state.custom.stickerSeeded = true;
+					state.custom.swapSeeded = true;
 				}
-				state.custom.customItems = Object.assign({}, DEFAULT_CUSTOM_ITEMS, (saved.custom && saved.custom.customItems) || {});
+				state.custom.customItems = Object.assign({}, (saved.custom && saved.custom.customItems) || {}, DEFAULT_CUSTOM_ITEMS);
 				state.custom.names = Object.assign({}, DEFAULT_CUSTOM_NAMES, (saved.custom && saved.custom.names) || {});
 				state.custom.images = Object.assign({}, DEFAULT_CUSTOM_IMAGES, (saved.custom && saved.custom.images) || {});
 			} catch (e) {

@@ -259,27 +259,21 @@
 	/* ----- Kustomisasi Awal: Pilih Item Bintang 5, 4 & 3, Nama, Gambar, Pity ----- */
 	const seedCustomDefaults = () => {
 		const cu = S().custom;
-		cu.customItems = Object.assign({}, W.DEFAULT_CUSTOM_ITEMS, cu.customItems || {});
+		cu.customItems = Object.assign({}, cu.customItems || {}, W.DEFAULT_CUSTOM_ITEMS);
 		cu.names = Object.assign({}, W.DEFAULT_CUSTOM_NAMES, cu.names || {});
 		cu.images = Object.assign({}, W.DEFAULT_CUSTOM_IMAGES, cu.images || {});
-		if (!cu.snackSeeded) {
+		if (!cu.snackSeeded || !cu.swapSeeded) {
 			cu.star5 = W.DEFAULT_STAR5.slice();
 			cu.star4 = W.DEFAULT_STAR4.slice();
 			cu.star3 = W.DEFAULT_STAR3.slice();
 			cu.snackSeeded = true;
 			cu.stickerSeeded = true;
+			cu.swapSeeded = true;
 			W.Store.save();
 		} else {
 			if (!cu.star5 || cu.star5.length === 0) cu.star5 = W.DEFAULT_STAR5.slice();
 			if (!cu.star4 || cu.star4.length === 0) cu.star4 = W.DEFAULT_STAR4.slice();
 			if (!cu.star3 || cu.star3.length === 0) cu.star3 = W.DEFAULT_STAR3.slice();
-			if (!cu.stickerSeeded) {
-				for (const slug of ['sticker-1', 'sticker-2']) {
-					if (!cu.star4.includes(slug)) cu.star4.push(slug);
-				}
-				cu.stickerSeeded = true;
-				W.Store.save();
-			}
 		}
 	};
 
