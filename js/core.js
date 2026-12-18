@@ -11,6 +11,8 @@
 	const DEFAULT_CUSTOM_ITEMS = {
 		'oishi-red-pack': { name: 'oishi-red-pack', type: 'character', rarity: 5, vision: 'pyro' },
 		'marshmallow': { name: 'marshmallow', type: 'character', rarity: 4, vision: 'anemo' },
+		'sticker-1': { name: 'sticker-1', type: 'character', rarity: 4, vision: 'electro' },
+		'sticker-2': { name: 'sticker-2', type: 'character', rarity: 4, vision: 'hydro' },
 		'mie-gelas-baso-sapi': { name: 'mie-gelas-baso-sapi', type: 'character', rarity: 3, vision: 'geo' },
 		'mie-gelas-soto-ayam': { name: 'mie-gelas-soto-ayam', type: 'character', rarity: 3, vision: 'anemo' },
 		'mie-gelas-kari-ayam': { name: 'mie-gelas-kari-ayam', type: 'character', rarity: 3, vision: 'pyro' }
@@ -18,6 +20,8 @@
 	const DEFAULT_CUSTOM_NAMES = {
 		'oishi-red-pack': 'Oishi Red Pack',
 		'marshmallow': 'Marshmallow',
+		'sticker-1': 'Stiker 1',
+		'sticker-2': 'Stiker 2',
 		'mie-gelas-baso-sapi': 'Mie Gelas Baso Sapi',
 		'mie-gelas-soto-ayam': 'Mie Gelas Soto Ayam',
 		'mie-gelas-kari-ayam': 'Mie Gelas Kari Ayam'
@@ -25,12 +29,14 @@
 	const DEFAULT_CUSTOM_IMAGES = {
 		'oishi-red-pack': 'assets/images/oishiredpack.png',
 		'marshmallow': 'assets/images/marshmallow.png',
+		'sticker-1': 'assets/images/sticker1.png',
+		'sticker-2': 'assets/images/sticker2.png',
 		'mie-gelas-baso-sapi': 'assets/images/mie-gelas-baso-sapi.png',
 		'mie-gelas-soto-ayam': 'assets/images/mie-gelas-soto-ayam.png',
 		'mie-gelas-kari-ayam': 'assets/images/mie-gelas-kari-ayam.png'
 	};
 	const DEFAULT_STAR5 = ['oishi-red-pack'];
-	const DEFAULT_STAR4 = ['marshmallow'];
+	const DEFAULT_STAR4 = ['marshmallow', 'sticker-1', 'sticker-2'];
 	const DEFAULT_STAR3 = ['mie-gelas-baso-sapi', 'mie-gelas-soto-ayam', 'mie-gelas-kari-ayam'];
 
 	/* ---------------- Storage ---------------- */
@@ -63,6 +69,7 @@
 		custom: {
 			initialized: false,
 			snackSeeded: true,
+			stickerSeeded: true,
 			useCustomPool: true,
 			alwaysFeatured5: true,
 			alwaysFeatured4: true,
@@ -86,15 +93,26 @@
 				const base = defaultState();
 				if (!raw) return (state = base);
 				const saved = JSON.parse(raw);
+				const balance = Object.assign({}, base.balance, saved.balance || {});
+				const config = Object.assign({}, base.config, saved.config || {});
+				const custom = Object.assign({}, base.custom, saved.custom || {});
 				state = Object.assign(base, saved);
-				state.balance = Object.assign(base.balance, saved.balance || {});
-				state.config = Object.assign(base.config, saved.config || {});
-				state.custom = Object.assign(base.custom, saved.custom || {});
+				state.balance = balance;
+				state.config = config;
+				state.custom = custom;
 				if (!saved.custom || !saved.custom.snackSeeded) {
 					state.custom.star5 = DEFAULT_STAR5.slice();
 					state.custom.star4 = DEFAULT_STAR4.slice();
 					state.custom.star3 = DEFAULT_STAR3.slice();
 					state.custom.snackSeeded = true;
+					state.custom.stickerSeeded = true;
+				} else if (!saved.custom.stickerSeeded) {
+					const s4 = Array.isArray(state.custom.star4) ? state.custom.star4 : [];
+					for (const slug of ['sticker-1', 'sticker-2']) {
+						if (!s4.includes(slug)) s4.push(slug);
+					}
+					state.custom.star4 = s4;
+					state.custom.stickerSeeded = true;
 				}
 				state.custom.customItems = Object.assign({}, DEFAULT_CUSTOM_ITEMS, (saved.custom && saved.custom.customItems) || {});
 				state.custom.names = Object.assign({}, DEFAULT_CUSTOM_NAMES, (saved.custom && saved.custom.names) || {});
@@ -126,10 +144,13 @@
 			const parsed = JSON.parse(text);
 			if (!parsed || !parsed.data) throw new Error('Format cadangan tidak valid');
 			const base = defaultState();
+			const balance = Object.assign({}, base.balance, parsed.data.balance || {});
+			const config = Object.assign({}, base.config, parsed.data.config || {});
+			const custom = Object.assign({}, base.custom, parsed.data.custom || {});
 			state = Object.assign(base, parsed.data);
-			state.balance = Object.assign(base.balance, parsed.data.balance || {});
-			state.config = Object.assign(base.config, parsed.data.config || {});
-			state.custom = Object.assign(base.custom, parsed.data.custom || {});
+			state.balance = balance;
+			state.config = config;
+			state.custom = custom;
 			Store.save();
 		}
 	};

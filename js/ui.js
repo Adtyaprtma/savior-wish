@@ -137,7 +137,6 @@
 		if (useCustomChar) {
 			const list5 = cu.star5 && cu.star5.length ? cu.star5 : W.DEFAULT_STAR5;
 			const list4 = cu.star4 && cu.star4.length ? cu.star4 : W.DEFAULT_STAR4;
-			const list3 = cu.star3 && cu.star3.length ? cu.star3 : W.DEFAULT_STAR3;
 			const limitBadge = (slug) => {
 				const lim = parseInt((cu.limits && cu.limits[slug]) || 0);
 				if (lim <= 0) return '';
@@ -171,10 +170,6 @@
 						<div class="sc-group sc-g4">
 							<div class="sc-label"><span>★4</span> ${cu.alwaysFeatured4 ? '100% Rate-Up' : '50/50'}</div>
 							<div class="sc-row4">${list4.map((s) => renderCard(s, 4)).join('')}</div>
-						</div>
-						<div class="sc-group sc-g3">
-							<div class="sc-label"><span>★3</span> Banner Only</div>
-							<div class="sc-row4">${list3.map((s) => renderCard(s, 3)).join('')}</div>
 						</div>
 					</div>
 				</div>`;
@@ -272,11 +267,19 @@
 			cu.star4 = W.DEFAULT_STAR4.slice();
 			cu.star3 = W.DEFAULT_STAR3.slice();
 			cu.snackSeeded = true;
+			cu.stickerSeeded = true;
 			W.Store.save();
 		} else {
 			if (!cu.star5 || cu.star5.length === 0) cu.star5 = W.DEFAULT_STAR5.slice();
 			if (!cu.star4 || cu.star4.length === 0) cu.star4 = W.DEFAULT_STAR4.slice();
 			if (!cu.star3 || cu.star3.length === 0) cu.star3 = W.DEFAULT_STAR3.slice();
+			if (!cu.stickerSeeded) {
+				for (const slug of ['sticker-1', 'sticker-2']) {
+					if (!cu.star4.includes(slug)) cu.star4.push(slug);
+				}
+				cu.stickerSeeded = true;
+				W.Store.save();
+			}
 		}
 	};
 
