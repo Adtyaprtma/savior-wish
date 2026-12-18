@@ -135,8 +135,9 @@
 		const useCustomChar = b.type === 'character-event' && cu.useCustomPool;
 
 		if (useCustomChar) {
-			const list5 = cu.star5 && cu.star5.length ? cu.star5 : [b.character];
-			const list3 = cu.star3 && cu.star3.length ? cu.star3 : ['cool-steel', 'black-tassel', 'magic-guide'];
+			const list5 = cu.star5 && cu.star5.length ? cu.star5 : W.DEFAULT_STAR5;
+			const list4 = cu.star4 && cu.star4.length ? cu.star4 : W.DEFAULT_STAR4;
+			const list3 = cu.star3 && cu.star3.length ? cu.star3 : W.DEFAULT_STAR3;
 			const limitBadge = (slug) => {
 				const lim = parseInt((cu.limits && cu.limits[slug]) || 0);
 				if (lim <= 0) return '';
@@ -144,25 +145,16 @@
 				const out = cnt >= lim;
 				return `<div class="sc-limit ${out ? 'out' : ''}">${out ? t('soldOut') : `${cnt}/${lim}`}</div>`;
 			};
-			const card5 = (slug) => {
+			const renderCard = (slug, star) => {
 				const it = item(slug);
 				const lim = parseInt((cu.limits && cu.limits[slug]) || 0);
 				const out = lim > 0 && ((cu.counts && cu.counts[slug]) || 0) >= lim;
-				return `<div class="sc-card r5 ${out ? 'soldout' : ''}">
-					<div class="sc-badge">★★★★★</div>
+				const img = star === 5 ? splashSrc(it) : faceSrc(it);
+				const fallback = star === 5 ? faceSrc(it) : PLACEHOLDER;
+				return `<div class="sc-card r${star} ${out ? 'soldout' : ''}">
+					<div class="sc-badge">${stars(star)}</div>
 					${limitBadge(slug)}
-					<div class="sc-img-wrap">${imgTag(splashSrc(it), 'sc-img', itemName(slug), faceSrc(it))}</div>
-					<div class="sc-name">${itemName(slug)}</div>
-				</div>`;
-			};
-			const card3 = (slug) => {
-				const it = item(slug);
-				const lim = parseInt((cu.limits && cu.limits[slug]) || 0);
-				const out = lim > 0 && ((cu.counts && cu.counts[slug]) || 0) >= lim;
-				return `<div class="sc-card r3 ${out ? 'soldout' : ''}">
-					<div class="sc-badge">★★★</div>
-					${limitBadge(slug)}
-					<div class="sc-img-wrap">${imgTag(faceSrc(it), 'sc-img', itemName(slug), PLACEHOLDER)}</div>
+					<div class="sc-img-wrap">${imgTag(img, 'sc-img', itemName(slug), fallback)}</div>
 					<div class="sc-name">${itemName(slug)}</div>
 				</div>`;
 			};
@@ -174,11 +166,15 @@
 					<div class="sc-layout">
 						<div class="sc-group sc-g5">
 							<div class="sc-label"><span>★5</span> ${cu.alwaysFeatured5 ? '100% Rate-Up' : '50/50'}</div>
-							<div class="sc-row5">${list5.map(card5).join('')}</div>
+							<div class="sc-row5">${list5.map((s) => renderCard(s, 5)).join('')}</div>
+						</div>
+						<div class="sc-group sc-g4">
+							<div class="sc-label"><span>★4</span> ${cu.alwaysFeatured4 ? '100% Rate-Up' : '50/50'}</div>
+							<div class="sc-row4">${list4.map((s) => renderCard(s, 4)).join('')}</div>
 						</div>
 						<div class="sc-group sc-g3">
 							<div class="sc-label"><span>★3</span> Banner Only</div>
-							<div class="sc-row4">${list3.map(card3).join('')}</div>
+							<div class="sc-row4">${list3.map((s) => renderCard(s, 3)).join('')}</div>
 						</div>
 					</div>
 				</div>`;
@@ -265,15 +261,22 @@
 		if (modalClose) { modalClose(); modalClose = null; }
 	};
 
-	/* ----- Kustomisasi Awal: Pilih Item Bintang 5 & 3, Nama, Gambar, Pity ----- */
+	/* ----- Kustomisasi Awal: Pilih Item Bintang 5, 4 & 3, Nama, Gambar, Pity ----- */
 	const seedCustomDefaults = () => {
 		const cu = S().custom;
-		const charBanner = banners.find((b) => b.type === 'character-event') || banners[0] || {};
-		if (!cu.star5 || cu.star5.length === 0) {
-			cu.star5 = charBanner.character ? [charBanner.character] : ['furina'];
-		}
-		if (!cu.star3 || cu.star3.length === 0) {
-			cu.star3 = ['cool-steel', 'black-tassel', 'magic-guide'];
+		cu.customItems = Object.assign({}, W.DEFAULT_CUSTOM_ITEMS, cu.customItems || {});
+		cu.names = Object.assign({}, W.DEFAULT_CUSTOM_NAMES, cu.names || {});
+		cu.images = Object.assign({}, W.DEFAULT_CUSTOM_IMAGES, cu.images || {});
+		if (!cu.snackSeeded) {
+			cu.star5 = W.DEFAULT_STAR5.slice();
+			cu.star4 = W.DEFAULT_STAR4.slice();
+			cu.star3 = W.DEFAULT_STAR3.slice();
+			cu.snackSeeded = true;
+			W.Store.save();
+		} else {
+			if (!cu.star5 || cu.star5.length === 0) cu.star5 = W.DEFAULT_STAR5.slice();
+			if (!cu.star4 || cu.star4.length === 0) cu.star4 = W.DEFAULT_STAR4.slice();
+			if (!cu.star3 || cu.star3.length === 0) cu.star3 = W.DEFAULT_STAR3.slice();
 		}
 	};
 
@@ -307,7 +310,7 @@
 		let filterType = 'all';
 		let query = '';
 		const cu = S().custom;
-		const targetList = targetStar === 5 ? cu.star5 : cu.star3;
+		const targetList = targetStar === 5 ? cu.star5 : targetStar === 4 ? cu.star4 : cu.star3;
 
 		const renderPicker = () => {
 			const q = query.trim().toLowerCase();
@@ -409,6 +412,18 @@
 				<button type="button" class="btn-ghost btn-sm" id="ce-add-5">${t('addCustomItem')}</button>
 			</div>
 
+			<h3>${t('star4Items')}</h3>
+			<div class="form">
+				<label class="chk"><input type="checkbox" id="cu-always4" ${cu.alwaysFeatured4 ? 'checked' : ''}> ${t('alwaysFeatured4Lbl')}</label>
+			</div>
+			<div class="ce-list" id="ce-list-4">
+				${cu.star4.length ? cu.star4.map((s) => renderItemEditor(s, 4)).join('') : `<p class="hint">${t('noItemSelected')}</p>`}
+			</div>
+			<div class="ce-toolbar">
+				<button type="button" class="btn-ghost btn-sm" id="ce-pick-4">${t('pickFromList')}</button>
+				<button type="button" class="btn-ghost btn-sm" id="ce-add-4">${t('addCustomItem')}</button>
+			</div>
+
 			<h3>${t('star3Items')}</h3>
 			<div class="ce-list" id="ce-list-3">
 				${cu.star3.length ? cu.star3.map((s) => renderItemEditor(s, 3)).join('') : `<p class="hint">${t('noItemSelected')}</p>`}
@@ -442,28 +457,31 @@
 		(body) => {
 			$('#cu-enable', body).addEventListener('change', (e) => { cu.useCustomPool = e.target.checked; W.Store.save(); renderAll(); });
 			$('#cu-always5', body).addEventListener('change', (e) => { cu.alwaysFeatured5 = e.target.checked; W.Store.save(); renderAll(); });
+			$('#cu-always4', body).addEventListener('change', (e) => { cu.alwaysFeatured4 = e.target.checked; W.Store.save(); renderAll(); });
 
 			$('#ce-pick-5', body).addEventListener('click', () => { play(); showItemPicker(5); });
+			$('#ce-pick-4', body).addEventListener('click', () => { play(); showItemPicker(4); });
 			$('#ce-pick-3', body).addEventListener('click', () => { play(); showItemPicker(3); });
 
 			const addCustom = (star) => {
 				const id = `custom-${star}-${Date.now().toString(36)}`;
-				const num = (star === 5 ? cu.star5.length : cu.star3.length) + 1;
+				const targetArr = star === 5 ? cu.star5 : star === 4 ? cu.star4 : cu.star3;
+				const num = targetArr.length + 1;
 				cu.customItems[id] = { name: id, type: 'character', rarity: star, vision: star === 5 ? 'pyro' : 'anemo' };
 				cu.names[id] = `${t('customItemDefault')} ★${star} #${num}`;
-				if (star === 5) cu.star5.push(id);
-				else cu.star3.push(id);
+				targetArr.push(id);
 				W.Store.save();
 				play();
 				showSetupModal();
 			};
 			$('#ce-add-5', body).addEventListener('click', () => addCustom(5));
+			$('#ce-add-4', body).addEventListener('click', () => addCustom(4));
 			$('#ce-add-3', body).addEventListener('click', () => addCustom(3));
 
 			$$('.ce-card', body).forEach((card) => {
 				const slug = card.dataset.slug;
 				const star = parseInt(card.dataset.star);
-				const list = star === 5 ? cu.star5 : cu.star3;
+				const list = star === 5 ? cu.star5 : star === 4 ? cu.star4 : cu.star3;
 
 				$('.ce-name', card).addEventListener('input', (e) => {
 					const val = e.target.value;
@@ -519,7 +537,8 @@
 				const resetBtn = $('.ce-reset-img', card);
 				if (resetBtn) {
 					resetBtn.addEventListener('click', () => {
-						delete cu.images[slug];
+						if (W.DEFAULT_CUSTOM_IMAGES[slug]) cu.images[slug] = W.DEFAULT_CUSTOM_IMAGES[slug];
+						else delete cu.images[slug];
 						W.Store.save();
 						showSetupModal();
 					});
@@ -574,13 +593,14 @@
 		const rateRows = [
 			[t('baseRate5'), W.getRate(type, 'baseRate5') + '%'],
 			[t('softPity'), W.getRate(type, 'hard5')],
-			[t('hardPity'), W.getRate(type, 'max5')]
+			[t('hardPity'), W.getRate(type, 'max5')],
+			[t('baseRate4'), W.getRate(type, 'baseRate4') + '%']
 		];
 		const cu = S().custom || {};
 		if (type === 'character-event' && !(cu.useCustomPool && cu.alwaysFeatured5)) {
 			rateRows.push([t('winRate'), W.getRate(type, 'winRate') + '%']);
 		}
-		let f5 = [], p5 = [], p3 = [];
+		let f5 = [], p5 = [], f4 = [], p4 = [], p3 = [];
 		if (type === 'character-event') {
 			if (cu.useCustomPool && cu.star5 && cu.star5.length) {
 				f5 = cu.star5.slice();
@@ -588,7 +608,9 @@
 				f5 = [b.character];
 			}
 			p5 = cu.useCustomPool && cu.alwaysFeatured5 ? [] : W.get5StarItem({ banner: 'character-event', stdver: b.stdver, rateupItem: [b.character] }).map((x) => x.name);
-			p3 = cu.useCustomPool && cu.star3 && cu.star3.length ? cu.star3.slice() : ['cool-steel', 'black-tassel', 'magic-guide'];
+			f4 = cu.useCustomPool && cu.star4 && cu.star4.length ? cu.star4.slice() : b.rateup || [];
+			p4 = cu.useCustomPool && cu.alwaysFeatured4 ? [] : W.get4StarItem({ banner: 'character-event', rateupNamelist: b.rateup, version: patch, phase }).map((x) => x.name);
+			p3 = cu.useCustomPool && cu.star3 && cu.star3.length ? cu.star3.slice() : W.DEFAULT_STAR3;
 		} else {
 			p3 = W.get3StarItem().map((x) => x.name);
 		}
@@ -596,7 +618,7 @@
 		openModal(
 			t(type),
 			`<table class="kv">${rateRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` +
-				sec(t('featured5'), f5) + sec(t('pool5'), p5) + sec(t('pool3'), p3),
+				sec(t('featured5'), f5) + sec(t('pool5'), p5) + sec(t('rateup4'), f4) + sec(t('pool4'), p4) + sec(t('pool3'), p3),
 			null, 'wide'
 		);
 	};
@@ -995,9 +1017,10 @@
 		const cu = S().custom || {};
 		if (b.type === 'character-event' && cu.useCustomPool) {
 			const avail5 = !cu.alwaysFeatured5 || !cu.star5 || cu.star5.length === 0 || W.availableCustom(cu.star5).length > 0;
-			const pool3 = cu.star3 && cu.star3.length > 0 ? cu.star3 : ['cool-steel', 'black-tassel', 'magic-guide'];
+			const avail4 = !cu.alwaysFeatured4 || !cu.star4 || cu.star4.length === 0 || W.availableCustom(cu.star4).length > 0;
+			const pool3 = cu.star3 && cu.star3.length > 0 ? cu.star3 : W.DEFAULT_STAR3;
 			const avail3 = W.availableCustom(pool3).length > 0;
-			if (!avail5 && !avail3) {
+			if (!avail5 && !avail4 && !avail3) {
 				toast(t('allLimitReached'), 'err');
 				return;
 			}

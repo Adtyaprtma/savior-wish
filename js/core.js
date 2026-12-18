@@ -8,6 +8,31 @@
 	const SETUP = D.setup;
 	const STORAGE_KEY = 'WishSimulatorVanilla.v1';
 
+	const DEFAULT_CUSTOM_ITEMS = {
+		'oishi-red-pack': { name: 'oishi-red-pack', type: 'character', rarity: 5, vision: 'pyro' },
+		'marshmallow': { name: 'marshmallow', type: 'character', rarity: 4, vision: 'anemo' },
+		'mie-gelas-baso-sapi': { name: 'mie-gelas-baso-sapi', type: 'character', rarity: 3, vision: 'geo' },
+		'mie-gelas-soto-ayam': { name: 'mie-gelas-soto-ayam', type: 'character', rarity: 3, vision: 'anemo' },
+		'mie-gelas-kari-ayam': { name: 'mie-gelas-kari-ayam', type: 'character', rarity: 3, vision: 'pyro' }
+	};
+	const DEFAULT_CUSTOM_NAMES = {
+		'oishi-red-pack': 'Oishi Red Pack',
+		'marshmallow': 'Marshmallow',
+		'mie-gelas-baso-sapi': 'Mie Gelas Baso Sapi',
+		'mie-gelas-soto-ayam': 'Mie Gelas Soto Ayam',
+		'mie-gelas-kari-ayam': 'Mie Gelas Kari Ayam'
+	};
+	const DEFAULT_CUSTOM_IMAGES = {
+		'oishi-red-pack': 'assets/images/oishiredpack.png',
+		'marshmallow': 'assets/images/marshmallow.png',
+		'mie-gelas-baso-sapi': 'assets/images/mie-gelas-baso-sapi.png',
+		'mie-gelas-soto-ayam': 'assets/images/mie-gelas-soto-ayam.png',
+		'mie-gelas-kari-ayam': 'assets/images/mie-gelas-kari-ayam.png'
+	};
+	const DEFAULT_STAR5 = ['oishi-red-pack'];
+	const DEFAULT_STAR4 = ['marshmallow'];
+	const DEFAULT_STAR3 = ['mie-gelas-baso-sapi', 'mie-gelas-soto-ayam', 'mie-gelas-kari-ayam'];
+
 	/* ---------------- Storage ---------------- */
 	const defaultState = () => ({
 		balance: {
@@ -37,16 +62,17 @@
 		},
 		custom: {
 			initialized: false,
+			snackSeeded: true,
 			useCustomPool: true,
 			alwaysFeatured5: true,
 			alwaysFeatured4: true,
 			alwaysFeatured3: true,
-			star5: [],
-			star4: [],
-			star3: [],
-			customItems: {},
-			names: {},
-			images: {},
+			star5: DEFAULT_STAR5.slice(),
+			star4: DEFAULT_STAR4.slice(),
+			star3: DEFAULT_STAR3.slice(),
+			customItems: { ...DEFAULT_CUSTOM_ITEMS },
+			names: { ...DEFAULT_CUSTOM_NAMES },
+			images: { ...DEFAULT_CUSTOM_IMAGES },
 			limits: {},
 			counts: {}
 		}
@@ -64,6 +90,15 @@
 				state.balance = Object.assign(base.balance, saved.balance || {});
 				state.config = Object.assign(base.config, saved.config || {});
 				state.custom = Object.assign(base.custom, saved.custom || {});
+				if (!saved.custom || !saved.custom.snackSeeded) {
+					state.custom.star5 = DEFAULT_STAR5.slice();
+					state.custom.star4 = DEFAULT_STAR4.slice();
+					state.custom.star3 = DEFAULT_STAR3.slice();
+					state.custom.snackSeeded = true;
+				}
+				state.custom.customItems = Object.assign({}, DEFAULT_CUSTOM_ITEMS, (saved.custom && saved.custom.customItems) || {});
+				state.custom.names = Object.assign({}, DEFAULT_CUSTOM_NAMES, (saved.custom && saved.custom.names) || {});
+				state.custom.images = Object.assign({}, DEFAULT_CUSTOM_IMAGES, (saved.custom && saved.custom.images) || {});
 			} catch (e) {
 				console.error('Gagal memuat data, memakai data baru', e);
 				state = defaultState();
@@ -358,7 +393,7 @@
 		if (rarity === 3) {
 			const pool3 = (Array.isArray(custom.star3) && custom.star3.length > 0)
 				? custom.star3
-				: ['cool-steel', 'black-tassel', 'magic-guide'];
+				: DEFAULT_STAR3;
 			const avail3 = availableCustom(pool3);
 			if (avail3.length > 0) {
 				const picked = rand(avail3);
@@ -373,9 +408,13 @@
 				const { status: g, never, always } = checkGuaranteed('character-event', 4);
 				const useRateup = custom.alwaysFeatured4 || (g && !never) || always || isRateup('character-event');
 				if (useRateup) {
-					Guaranteed.set('character-event-4star', false);
-					const picked = rand(custom.star4);
-					return { ...resolveItem(picked), rarity: 4 };
+					const avail4 = availableCustom(custom.star4);
+					if (avail4.length > 0) {
+						Guaranteed.set('character-event-4star', false);
+						const picked = rand(avail4);
+						recordCustomCount(picked);
+						return { ...resolveItem(picked), rarity: 4 };
+					}
 				}
 			}
 			const { status: g, never, always } = checkGuaranteed('character-event', 4);
@@ -632,20 +671,35 @@
 			currentPity: pity5,
 			maxPity
 		});
-		let chance4 = 0;
-		let chance3 = Math.max(0, 100 - chance5);
+		let chance4 = rates({
+			baseRate: getRate(banner, 'baseRate4'),
+			rateIncreasedAt: getRate(banner, 'hard4'),
+			currentPity: pity4,
+			maxPity: getRate(banner, 'max4')
+		});
+		chance4 = Math.min(chance4, Math.max(0, 100 - chance5));
+		let chance3 = Math.max(0, 100 - chance5 - chance4);
 
 		const cu = state.custom || {};
 		if (banner === 'character-event' && cu.useCustomPool) {
 			const no5 = cu.alwaysFeatured5 && cu.star5 && cu.star5.length > 0 && availableCustom(cu.star5).length === 0;
-			const pool3 = (Array.isArray(cu.star3) && cu.star3.length > 0) ? cu.star3 : ['cool-steel', 'black-tassel', 'magic-guide'];
+			const no4 = cu.alwaysFeatured4 && cu.star4 && cu.star4.length > 0 && availableCustom(cu.star4).length === 0;
+			const pool3 = (Array.isArray(cu.star3) && cu.star3.length > 0) ? cu.star3 : DEFAULT_STAR3;
 			const no3 = availableCustom(pool3).length === 0;
-			if (no5 && !no3) { chance5 = 0; chance3 = 100; }
-			else if (no3 && !no5) { chance3 = 0; chance5 = 100; }
+			if (no5) chance5 = 0;
+			if (no4) chance4 = 0;
+			if (no3) chance3 = 0;
+			const total = chance5 + chance4 + chance3;
+			if (total > 0 && total < 100) {
+				chance5 = (chance5 / total) * 100;
+				chance4 = (chance4 / total) * 100;
+				chance3 = (chance3 / total) * 100;
+			}
 		}
 
 		const { rarity } = prob([
 			{ rarity: 3, chance: chance3 },
+			{ rarity: 4, chance: chance4 },
 			{ rarity: 5, chance: chance5 }
 		]);
 
@@ -726,6 +780,8 @@
 
 	window.WS = {
 		D, SETUP, Store, Pity, RollCounter, Guaranteed, Owned, Fatepoint,
+		DEFAULT_STAR5, DEFAULT_STAR4, DEFAULT_STAR3,
+		DEFAULT_CUSTOM_ITEMS, DEFAULT_CUSTOM_NAMES, DEFAULT_CUSTOM_IMAGES,
 		rates, prob, getRate, setRate, resetRates,
 		CHARS, WEAPONS, ALL_ITEMS, BY_NAME, resolveItem, availableCustom, getAllChars, getAllWeapons, standardWeapons,
 		get3StarItem, get4StarItem, get5StarItem, std5StarCharlist, char4starList, filterByReleased,
